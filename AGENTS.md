@@ -229,3 +229,9 @@ For NEW account-level toggles, prefer the `settings` jsonb column instead of `fe
 4. The frontend reads it from `account.settings.your_toggle` (already serialized via `app/views/api/v1/models/_account.json.jbuilder` as `json.settings resource.settings`).
 
 This keeps toggles keyed by name (immune to bit-position drift between branches) and unbounded by the bigint width.
+
+## GoStartLab fork
+
+This is the GoStartLab fork of fazer-ai/chatwoot. The branch `gostartlab` is a fazer-ai release tag, one commit with `.gostartlab/patches.yml` and `.github/workflows/gostartlab_publish.yml`, and one commit per patch. Follow the rules in `.gostartlab/patches.yml`.
+
+The sync, the image mirror and the deploy live in the private repository GoStartLab/gostartlab-support. Its `docs/chatwoot-fork.md` describes the flow and what lives in each repository. When you add or drop a patch, change `gostartlab_publish.yml`, or move a responsibility between the repositories, update that document too.
