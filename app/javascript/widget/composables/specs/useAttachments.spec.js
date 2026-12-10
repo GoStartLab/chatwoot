@@ -203,6 +203,41 @@ describe('useAttachments', () => {
     });
   });
 
+  describe('inbox flags that the SDK can override', () => {
+    const flags = [
+      ['attachmentEditorEnabled', 'getAttachmentEditorEnabled'],
+      ['screenCaptureEnabled', 'getScreenCaptureEnabled'],
+      ['screenCaptureEditorEnabled', 'getScreenCaptureEditorEnabled'],
+      ['sendAttachmentsWithMessage', 'getSendAttachmentsWithMessage'],
+    ];
+
+    it.each(flags)('%s: SDK true overrides inbox false', (flag, getter) => {
+      mockGetters[`appConfig/${getter}`] = true;
+      window.chatwootWebChannel = { [flag]: false };
+
+      expect(useAttachments()[flag].value).toBe(true);
+    });
+
+    it.each(flags)('%s: SDK false overrides inbox true', (flag, getter) => {
+      mockGetters[`appConfig/${getter}`] = false;
+      window.chatwootWebChannel = { [flag]: true };
+
+      expect(useAttachments()[flag].value).toBe(false);
+    });
+
+    it.each(flags)(
+      '%s: undefined SDK value uses the inbox value',
+      (flag, getter) => {
+        mockGetters[`appConfig/${getter}`] = undefined;
+        window.chatwootWebChannel = { [flag]: true };
+        expect(useAttachments()[flag].value).toBe(true);
+
+        window.chatwootWebChannel = { [flag]: false };
+        expect(useAttachments()[flag].value).toBe(false);
+      }
+    );
+  });
+
   describe('integration test', () => {
     it('returns all expected properties', () => {
       mockGetters['appConfig/getShouldShowFilePicker'] = undefined;
@@ -218,7 +253,11 @@ describe('useAttachments', () => {
       expect(result).toHaveProperty('hasAttachmentsEnabled');
       expect(result).toHaveProperty('hasEmojiPickerEnabled');
       expect(result).toHaveProperty('canHandleAttachments');
-      expect(Object.keys(result)).toHaveLength(5);
+      expect(result).toHaveProperty('attachmentEditorEnabled');
+      expect(result).toHaveProperty('screenCaptureEnabled');
+      expect(result).toHaveProperty('screenCaptureEditorEnabled');
+      expect(result).toHaveProperty('sendAttachmentsWithMessage');
+      expect(Object.keys(result)).toHaveLength(9);
     });
   });
 });

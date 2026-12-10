@@ -32,11 +32,40 @@ export function useAttachments() {
     return hasAttachmentsEnabled.value;
   });
 
+  // A boolean from the SDK (window.chatwootSettings) wins over the inbox value.
+  const inboxFlag = (getter, channelKey) =>
+    computed(() => {
+      const sdkValue = store.getters[`appConfig/${getter}`];
+      if (typeof sdkValue === 'boolean') return sdkValue;
+      return !!window.chatwootWebChannel?.[channelKey];
+    });
+
+  const attachmentEditorEnabled = inboxFlag(
+    'getAttachmentEditorEnabled',
+    'attachmentEditorEnabled'
+  );
+  const screenCaptureEnabled = inboxFlag(
+    'getScreenCaptureEnabled',
+    'screenCaptureEnabled'
+  );
+  const screenCaptureEditorEnabled = inboxFlag(
+    'getScreenCaptureEditorEnabled',
+    'screenCaptureEditorEnabled'
+  );
+  const sendAttachmentsWithMessage = inboxFlag(
+    'getSendAttachmentsWithMessage',
+    'sendAttachmentsWithMessage'
+  );
+
   return {
     shouldShowFilePicker,
     shouldShowEmojiPicker,
     hasAttachmentsEnabled,
     hasEmojiPickerEnabled,
     canHandleAttachments,
+    attachmentEditorEnabled,
+    screenCaptureEnabled,
+    screenCaptureEditorEnabled,
+    sendAttachmentsWithMessage,
   };
 }
