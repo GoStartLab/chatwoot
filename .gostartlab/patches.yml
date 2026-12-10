@@ -1,0 +1,25 @@
+# Patches that GoStartLab keeps on top of fazer-ai/chatwoot.
+#
+# The branch `gostartlab` is a fazer-ai release tag plus one commit per patch.
+# The sync in GoStartLab/gostartlab-support rebases it on each new fazer-ai
+# release and tags the result `<fazer-ai tag>-gsl.<n>`.
+#
+# Rules:
+# - One commit per patch. Its subject is `subject` below.
+# - A migration keeps the timestamp of the upstream pull request, so the
+#   upstream migration is already applied when the patch is dropped.
+# - Do not change the `define(version: ...)` line of db/schema.rb.
+# - Drop the patch when fazer-ai ships it. The sync reports the state of
+#   the pull requests below on each run.
+patches:
+  - id: widget-image-editor
+    subject: 'feat: edit images before sending, capture the screen and send attachments together'
+    upstream_pr: chatwoot/chatwoot#16710
+    fazer_ai_pr: fazer-ai/chatwoot#959
+    migrations:
+      - db/migrate/20261118045130_add_attachment_options_to_channel_web_widgets.rb
+    notes: >
+      Widget and SDK code follow chatwoot/chatwoot#16710. The agent reply box
+      (ReplyBox, AttachmentsPreview, fileUploadMixin) follows
+      fazer-ai/chatwoot#959, because the fazer-ai ReplyBox differs from
+      upstream. Strings live in the fazer-ai i18n files.
