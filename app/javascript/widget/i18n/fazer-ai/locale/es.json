@@ -1,0 +1,26 @@
+{
+  "IMAGE_EDITOR": {
+    "TITLE": "Editar imagen",
+    "TOOLS": {
+      "ARROW": "Flecha",
+      "RECTANGLE": "Rectángulo",
+      "ELLIPSE": "Elipse",
+      "BLUR": "Desenfocar",
+      "CROP": "Recortar"
+    },
+    "UNDO": "Deshacer",
+    "REDO": "Rehacer",
+    "CANCEL": "Cancelar",
+    "SEND": "Enviar",
+    "EXPORT_ERROR": "No se pudo preparar la imagen. Prueba con una imagen más pequeña.",
+    "DONE": "Listo",
+    "TOO_LARGE": "La imagen editada supera {size} MB. Recorta un área más pequeña."
+  },
+  "SCREEN_CAPTURE": {
+    "BUTTON": "Capturar pantalla",
+    "ERROR": "No se pudo capturar la pantalla. Inténtalo de nuevo."
+  },
+  "PENDING_ATTACHMENTS": {
+    "REMOVE": "Quitar {name}"
+  }
+}
