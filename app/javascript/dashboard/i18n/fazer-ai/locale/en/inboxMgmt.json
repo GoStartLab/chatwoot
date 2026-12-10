@@ -315,6 +315,12 @@
         "SHOWN_IN": "The group now shows in {inboxName}.",
         "HIDDEN_IN": "The group no longer shows in {inboxName}."
       }
+      },
+    "FEATURES": {
+      "ATTACHMENT_EDITOR": "Open an editor before an image is sent",
+      "SCREEN_CAPTURE": "Show a button to capture the screen (desktop browsers)",
+      "SCREEN_CAPTURE_EDITOR": "Open the editor for screen captures",
+      "SEND_ATTACHMENTS_WITH_MESSAGE": "Send attachments together with the message (the visitor adds files and text, then sends them at once)"
     }
   }
 }
