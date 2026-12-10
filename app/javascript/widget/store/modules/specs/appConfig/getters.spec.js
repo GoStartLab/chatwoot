@@ -55,6 +55,20 @@ describe('#getters', () => {
       expect(getters.getCanUserEndConversation(state)).toEqual(true);
     });
   });
+  describe('inbox flags from the SDK', () => {
+    it('return the SDK value, or undefined when the page sets none', () => {
+      const state = {
+        attachmentEditorEnabled: false,
+        screenCaptureEnabled: true,
+        screenCaptureEditorEnabled: undefined,
+        sendAttachmentsWithMessage: true,
+      };
+      expect(getters.getAttachmentEditorEnabled(state)).toBe(false);
+      expect(getters.getScreenCaptureEnabled(state)).toBe(true);
+      expect(getters.getScreenCaptureEditorEnabled(state)).toBeUndefined();
+      expect(getters.getSendAttachmentsWithMessage(state)).toBe(true);
+    });
+  });
   describe('#getUnavailableMessage', () => {
     it('returns correct value', () => {
       const state = { unavailableMessage: 'We are offline' };

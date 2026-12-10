@@ -172,6 +172,10 @@ export const IFrameHelper = {
         enableFileUpload: window.$chatwoot.enableFileUpload,
         enableEmojiPicker: window.$chatwoot.enableEmojiPicker,
         enableEndConversation: window.$chatwoot.enableEndConversation,
+        attachmentEditorEnabled: window.$chatwoot.attachmentEditorEnabled,
+        screenCaptureEnabled: window.$chatwoot.screenCaptureEnabled,
+        screenCaptureEditorEnabled: window.$chatwoot.screenCaptureEditorEnabled,
+        sendAttachmentsWithMessage: window.$chatwoot.sendAttachmentsWithMessage,
       });
       IFrameHelper.onLoad({
         widgetColor: message.config.channelConfig.widgetColor,
@@ -245,6 +249,23 @@ export const IFrameHelper = {
       const cwCookie = Cookies.get('cw_conversation');
       window.$chatwoot.toggle('close');
       popoutChatWindow(baseUrl, websiteToken, locale, cwCookie);
+    },
+
+    // The image editor of the widget fills the page while it is open.
+    setFullscreen: ({ isFullscreen }) => {
+      widgetHolder.classList.toggle(
+        'woot-widget-holder--fullscreen',
+        isFullscreen
+      );
+    },
+
+    // Hides the widget for a screen capture without closing it, so the widget keeps its
+    // open state, its route and the visitor's draft.
+    setCaptureHidden: ({ isHidden }) => {
+      widgetHolder.classList.toggle(
+        'woot-widget-holder--capture-hidden',
+        isHidden
+      );
     },
 
     closeWindow: () => {
