@@ -83,6 +83,10 @@ const runSDK = ({ baseUrl, websiteToken }) => {
     enableFileUpload: chatwootSettings.enableFileUpload,
     enableEmojiPicker: chatwootSettings.enableEmojiPicker ?? true,
     enableEndConversation: chatwootSettings.enableEndConversation ?? true,
+    attachmentEditorEnabled: chatwootSettings.attachmentEditorEnabled,
+    screenCaptureEnabled: chatwootSettings.screenCaptureEnabled,
+    screenCaptureEditorEnabled: chatwootSettings.screenCaptureEditorEnabled,
+    sendAttachmentsWithMessage: chatwootSettings.sendAttachmentsWithMessage,
 
     toggle(state) {
       IFrameHelper.events.toggleBubble(state);
