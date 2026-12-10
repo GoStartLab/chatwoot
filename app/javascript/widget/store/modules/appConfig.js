@@ -28,6 +28,11 @@ const state = {
   enableFileUpload: undefined,
   enableEmojiPicker: true,
   enableEndConversation: true,
+  // undefined means the inbox setting in window.chatwootWebChannel applies.
+  attachmentEditorEnabled: undefined,
+  screenCaptureEnabled: undefined,
+  screenCaptureEditorEnabled: undefined,
+  sendAttachmentsWithMessage: undefined,
 };
 
 export const getters = {
@@ -48,6 +53,10 @@ export const getters = {
   getShouldShowFilePicker: $state => $state.enableFileUpload,
   getShouldShowEmojiPicker: $state => $state.enableEmojiPicker,
   getCanUserEndConversation: $state => $state.enableEndConversation,
+  getAttachmentEditorEnabled: $state => $state.attachmentEditorEnabled,
+  getScreenCaptureEnabled: $state => $state.screenCaptureEnabled,
+  getScreenCaptureEditorEnabled: $state => $state.screenCaptureEditorEnabled,
+  getSendAttachmentsWithMessage: $state => $state.sendAttachmentsWithMessage,
 };
 
 export const actions = {
@@ -67,6 +76,10 @@ export const actions = {
       enableFileUpload = undefined,
       enableEmojiPicker = true,
       enableEndConversation = true,
+      attachmentEditorEnabled = undefined,
+      screenCaptureEnabled = undefined,
+      screenCaptureEditorEnabled = undefined,
+      sendAttachmentsWithMessage = undefined,
     }
   ) {
     commit(SET_WIDGET_APP_CONFIG, {
@@ -83,6 +96,10 @@ export const actions = {
       enableFileUpload,
       enableEmojiPicker,
       enableEndConversation,
+      attachmentEditorEnabled,
+      screenCaptureEnabled,
+      screenCaptureEditorEnabled,
+      sendAttachmentsWithMessage,
     });
   },
   toggleWidgetOpen({ commit }, isWidgetOpen) {
@@ -125,6 +142,10 @@ export const mutations = {
     $state.enableFileUpload = data.enableFileUpload;
     $state.enableEmojiPicker = data.enableEmojiPicker;
     $state.enableEndConversation = data.enableEndConversation;
+    $state.attachmentEditorEnabled = data.attachmentEditorEnabled;
+    $state.screenCaptureEnabled = data.screenCaptureEnabled;
+    $state.screenCaptureEditorEnabled = data.screenCaptureEditorEnabled;
+    $state.sendAttachmentsWithMessage = data.sendAttachmentsWithMessage;
   },
   [TOGGLE_WIDGET_OPEN]($state, isWidgetOpen) {
     $state.isWidgetOpen = isWidgetOpen;
