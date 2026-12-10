@@ -2,6 +2,42 @@ import { actions } from '../../appConfig';
 
 const commit = vi.fn();
 describe('#actions', () => {
+  beforeEach(() => {
+    commit.mockClear();
+  });
+
+  describe('#setAppConfig', () => {
+    const committed = () => commit.mock.calls[0][1];
+
+    it('keeps the inbox flags undefined when the page sets none', () => {
+      actions.setAppConfig({ commit }, {});
+      expect(committed()).toMatchObject({
+        attachmentEditorEnabled: undefined,
+        screenCaptureEnabled: undefined,
+        screenCaptureEditorEnabled: undefined,
+        sendAttachmentsWithMessage: undefined,
+      });
+    });
+
+    it('passes the inbox flags the page sets', () => {
+      actions.setAppConfig(
+        { commit },
+        {
+          attachmentEditorEnabled: false,
+          screenCaptureEnabled: true,
+          screenCaptureEditorEnabled: false,
+          sendAttachmentsWithMessage: true,
+        }
+      );
+      expect(committed()).toMatchObject({
+        attachmentEditorEnabled: false,
+        screenCaptureEnabled: true,
+        screenCaptureEditorEnabled: false,
+        sendAttachmentsWithMessage: true,
+      });
+    });
+  });
+
   describe('#setReferrerHost', () => {
     it('creates actions properly', () => {
       actions.setReferrerHost({ commit }, 'www.chatwoot.com');
