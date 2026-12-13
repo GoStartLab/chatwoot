@@ -169,7 +169,7 @@ describe('#mutations', () => {
   });
 
   describe('#clearConversations', () => {
-    it('clears conversations and pending metadata', () => {
+    it('clears conversations and keeps pending metadata', () => {
       const state = {
         conversations: { 1: { id: 1 } },
         pendingCustomAttributes: { plan: 'enterprise' },
@@ -177,8 +177,8 @@ describe('#mutations', () => {
       };
       mutations.clearConversations(state);
       expect(state.conversations).toEqual({});
-      expect(state.pendingCustomAttributes).toEqual({});
-      expect(state.pendingLabels).toEqual([]);
+      expect(state.pendingCustomAttributes).toEqual({ plan: 'enterprise' });
+      expect(state.pendingLabels).toEqual(['vip']);
     });
   });
 

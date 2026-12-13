@@ -2,22 +2,37 @@ import { actions } from '../../conversationAttributes';
 import { API } from 'widget/helpers/axios';
 
 const commit = vi.fn();
+const dispatch = vi.fn();
 vi.mock('widget/helpers/axios');
 
 describe('#actions', () => {
   describe('#get attributes', () => {
     it('sends mutation if api is success', async () => {
       API.get.mockResolvedValue({ data: { id: 1, status: 'pending' } });
-      await actions.getAttributes({ commit });
+      await actions.getAttributes({ commit, dispatch });
       expect(commit.mock.calls).toEqual([
         ['SET_CONVERSATION_ATTRIBUTES', { id: 1, status: 'pending' }],
         ['conversation/setMetaUserLastSeenAt', undefined, { root: true }],
       ]);
+      expect(dispatch).toBeCalledWith(
+        'conversation/sendPendingCustomAttributes',
+        {},
+        { root: true }
+      );
+    });
+    it('keeps pending custom attributes when the last conversation is resolved', async () => {
+      dispatch.mockClear();
+      API.get.mockResolvedValue({ data: { id: 1, status: 'resolved' } });
+      await actions.getAttributes({ commit, dispatch });
+      expect(dispatch).not.toBeCalled();
     });
     it('doesnot send mutation if api is error', async () => {
+      commit.mockClear();
+      dispatch.mockClear();
       API.get.mockRejectedValue({ message: 'Invalid Headers' });
-      await actions.getAttributes({ commit });
+      await actions.getAttributes({ commit, dispatch });
       expect(commit.mock.calls).toEqual([]);
+      expect(dispatch).not.toBeCalled();
     });
   });
 
