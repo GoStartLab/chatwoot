@@ -14,10 +14,22 @@ import { ON_CONVERSATION_CREATED } from 'widget/constants/widgetBusEvents';
 import { createTemporaryMessage, getNonDeletedMessages } from './helpers';
 import { emitter } from 'shared/helpers/mitt';
 export const actions = {
-  createConversation: async ({ commit, dispatch }, params) => {
+  createConversation: async (
+    { commit, dispatch, state: conversationState },
+    params
+  ) => {
     commit('setConversationUIFlag', { isCreating: true });
+    const { pendingCustomAttributes } = conversationState;
+    const hasPendingCustomAttributes =
+      Object.keys(pendingCustomAttributes).length > 0;
     try {
-      const { data } = await createConversationAPI(params);
+      const { data } = await createConversationAPI({
+        ...params,
+        customAttributes: hasPendingCustomAttributes
+          ? { ...pendingCustomAttributes, ...params.customAttributes }
+          : params.customAttributes,
+      });
+      if (hasPendingCustomAttributes) commit('clearPendingCustomAttributes');
       const { messages } = data;
       const [message = {}] = messages;
       commit('pushMessageToConversation', message);
@@ -221,12 +233,27 @@ export const actions = {
     { commit, rootGetters },
     customAttributes = {}
   ) => {
-    if (!rootGetters['conversationAttributes/getConversationParams']?.id) {
+    const { id, status } =
+      rootGetters['conversationAttributes/getConversationParams'] || {};
+    // A resolved conversation is not the one the next message opens.
+    if (!id || status === 'resolved') {
       commit('setPendingCustomAttributes', customAttributes);
       return;
     }
     try {
       await setCustomAttributes(customAttributes);
+    } catch (error) {
+      // IgnoreError
+    }
+  },
+
+  // Sends the custom attributes set before the widget knew the conversation id.
+  sendPendingCustomAttributes: async ({ commit, state: conversationState }) => {
+    const { pendingCustomAttributes } = conversationState;
+    if (!Object.keys(pendingCustomAttributes).length) return;
+    try {
+      await setCustomAttributes(pendingCustomAttributes);
+      commit('clearPendingCustomAttributes');
     } catch (error) {
       // IgnoreError
     }

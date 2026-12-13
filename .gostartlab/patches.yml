@@ -24,3 +24,13 @@ patches:
       fazer-ai/chatwoot#959, because the fazer-ai ReplyBox differs from
       upstream. Strings live in the fazer-ai i18n files.
       The page can override the 4 inbox flags in window.chatwootSettings.
+  - id: widget-pending-conversation-attributes
+    subject: 'fix: send pending conversation attributes for identified contacts and the pre-chat form'
+    notes: >
+      Upstream issues chatwoot/chatwoot#17060 (setUser clears the pending
+      attributes) and chatwoot/chatwoot#15787 (the pre-chat form ignores them).
+      No upstream pull request yet. clearConversations keeps the pending
+      metadata, createConversation sends the pending attributes with the
+      pre-chat ones, and getAttributes sends them when it gets the id of a
+      conversation that is not resolved. A resolved last conversation counts
+      as no conversation: the attributes wait for the next one.
