@@ -2,10 +2,10 @@ import { AGENT_TYPING_TIMEOUT, MESSAGE_TYPE } from 'widget/helpers/constants';
 import { chronological, findUndeliveredMessage, isPersisted } from './helpers';
 
 export const mutations = {
+  // Keeps the pending metadata: the SDK sets it for the next conversation, and
+  // setUser and the pre-chat form clear the conversations before it is sent.
   clearConversations($state) {
     $state.conversations = {};
-    $state.pendingCustomAttributes = {};
-    $state.pendingLabels = [];
   },
   pushMessageToConversation($state, message) {
     const { id, status, message_type: type } = message;
@@ -153,6 +153,10 @@ export const mutations = {
 
   removePendingLabel($state, label) {
     $state.pendingLabels = $state.pendingLabels.filter(l => l !== label);
+  },
+
+  clearPendingCustomAttributes($state) {
+    $state.pendingCustomAttributes = {};
   },
 
   clearPendingConversationMetadata($state) {
