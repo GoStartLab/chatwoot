@@ -15,12 +15,19 @@ export const getters = {
 };
 
 export const actions = {
-  getAttributes: async ({ commit }) => {
+  getAttributes: async ({ commit, dispatch }) => {
     try {
       const { data } = await getConversationAPI();
       const { contact_last_seen_at: lastSeen } = data;
       commit(SET_CONVERSATION_ATTRIBUTES, data);
       commit('conversation/setMetaUserLastSeenAt', lastSeen, { root: true });
+      if (data.id) {
+        dispatch(
+          'conversation/sendPendingCustomAttributes',
+          {},
+          { root: true }
+        );
+      }
     } catch (error) {
       // Ignore error
     }

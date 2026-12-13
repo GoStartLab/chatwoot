@@ -32,7 +32,7 @@ describe('#actions', () => {
         },
       }));
       await actions.createConversation(
-        { commit },
+        { commit, dispatch, state: { pendingCustomAttributes: {} } },
         { contact: {}, message: 'This is a test message' }
       );
       expect(commit.mock.calls).toEqual([
@@ -44,6 +44,61 @@ describe('#actions', () => {
         ['setConversationUIFlag', { isCreating: false }],
       ]);
       windowSpy.mockRestore();
+    });
+
+    it('sends pending custom attributes with the pre-chat ones', async () => {
+      commit.mockClear();
+      API.post.mockClear();
+      API.post.mockResolvedValue({
+        data: { messages: [{ id: 1, content: 'Hi' }] },
+      });
+      const windowSpy = vi.spyOn(window, 'window', 'get');
+      windowSpy.mockImplementation(() => ({
+        WOOT_WIDGET: { $root: { $i18n: { locale: 'el' } } },
+        location: { search: '' },
+      }));
+      await actions.createConversation(
+        {
+          commit,
+          dispatch,
+          state: { pendingCustomAttributes: { origin: 'app', plan: 'free' } },
+        },
+        { message: 'Hi', customAttributes: { plan: 'pro' } }
+      );
+      expect(API.post.mock.calls[0][1].custom_attributes).toEqual({
+        origin: 'app',
+        plan: 'pro',
+      });
+      expect(commit).toBeCalledWith('clearPendingCustomAttributes');
+      windowSpy.mockRestore();
+    });
+  });
+
+  describe('#sendPendingCustomAttributes', () => {
+    it('sends pending custom attributes to the conversation', async () => {
+      commit.mockClear();
+      API.post.mockClear();
+      API.post.mockResolvedValue({});
+      await actions.sendPendingCustomAttributes({
+        commit,
+        state: { pendingCustomAttributes: { origin: 'app' } },
+      });
+      expect(API.post.mock.calls[0][0]).toContain(
+        '/api/v1/widget/conversations/set_custom_attributes'
+      );
+      expect(API.post.mock.calls[0][1]).toEqual({
+        custom_attributes: { origin: 'app' },
+      });
+      expect(commit).toBeCalledWith('clearPendingCustomAttributes');
+    });
+
+    it('does not call the API without pending custom attributes', async () => {
+      API.post.mockClear();
+      await actions.sendPendingCustomAttributes({
+        commit,
+        state: { pendingCustomAttributes: {} },
+      });
+      expect(API.post).not.toBeCalled();
     });
   });
 
