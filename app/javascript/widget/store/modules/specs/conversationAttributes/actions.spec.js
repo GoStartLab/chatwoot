@@ -20,6 +20,12 @@ describe('#actions', () => {
         { root: true }
       );
     });
+    it('keeps pending custom attributes when the last conversation is resolved', async () => {
+      dispatch.mockClear();
+      API.get.mockResolvedValue({ data: { id: 1, status: 'resolved' } });
+      await actions.getAttributes({ commit, dispatch });
+      expect(dispatch).not.toBeCalled();
+    });
     it('doesnot send mutation if api is error', async () => {
       commit.mockClear();
       dispatch.mockClear();

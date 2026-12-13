@@ -31,4 +31,6 @@ patches:
       attributes) and chatwoot/chatwoot#15787 (the pre-chat form ignores them).
       No upstream pull request yet. clearConversations keeps the pending
       metadata, createConversation sends the pending attributes with the
-      pre-chat ones, and getAttributes sends them when it gets a conversation id.
+      pre-chat ones, and getAttributes sends them when it gets the id of a
+      conversation that is not resolved. A resolved last conversation counts
+      as no conversation: the attributes wait for the next one.

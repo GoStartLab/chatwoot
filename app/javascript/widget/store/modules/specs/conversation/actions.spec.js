@@ -324,6 +324,25 @@ describe('#actions', () => {
       });
     });
 
+    it('queues to pending state when the last conversation is resolved', async () => {
+      commit.mockClear();
+      API.post.mockClear();
+      const rootGetters = {
+        'conversationAttributes/getConversationParams': {
+          id: 123,
+          status: 'resolved',
+        },
+      };
+      await actions.setCustomAttributes(
+        { commit, rootGetters },
+        { plan: 'enterprise' }
+      );
+      expect(commit).toBeCalledWith('setPendingCustomAttributes', {
+        plan: 'enterprise',
+      });
+      expect(API.post).not.toBeCalled();
+    });
+
     it('calls API when conversation exists', async () => {
       API.post.mockResolvedValue({ data: {} });
       const rootGetters = {

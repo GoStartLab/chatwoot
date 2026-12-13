@@ -233,7 +233,10 @@ export const actions = {
     { commit, rootGetters },
     customAttributes = {}
   ) => {
-    if (!rootGetters['conversationAttributes/getConversationParams']?.id) {
+    const { id, status } =
+      rootGetters['conversationAttributes/getConversationParams'] || {};
+    // A resolved conversation is not the one the next message opens.
+    if (!id || status === 'resolved') {
       commit('setPendingCustomAttributes', customAttributes);
       return;
     }

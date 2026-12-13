@@ -21,7 +21,7 @@ export const actions = {
       const { contact_last_seen_at: lastSeen } = data;
       commit(SET_CONVERSATION_ATTRIBUTES, data);
       commit('conversation/setMetaUserLastSeenAt', lastSeen, { root: true });
-      if (data.id) {
+      if (data.id && data.status !== 'resolved') {
         dispatch(
           'conversation/sendPendingCustomAttributes',
           {},
