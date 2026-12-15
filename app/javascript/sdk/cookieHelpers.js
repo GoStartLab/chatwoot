@@ -23,7 +23,9 @@ const normalizeUserAttribute = value => {
 
 // One conversation cookie per inbox. With one name for every inbox, a page of
 // another inbox under the same `baseDomain` overwrote it, and the widget lost
-// its contact. A cookie set before has the old name and no domain.
+// its contact. A cookie set before has the old name. The SDK still reads it
+// until the inbox writes its own cookie, and does not remove it then: it can
+// belong to another inbox. Only `reset()` removes it.
 const LEGACY_CONVERSATION_COOKIE = 'cw_conversation';
 
 export const getConversationCookieName = () =>
@@ -41,7 +43,7 @@ export const removeCookieWithDomain = (name, baseDomain) => {
 
 export const removeConversationCookie = baseDomain => {
   removeCookieWithDomain(getConversationCookieName(), baseDomain);
-  Cookies.remove(LEGACY_CONVERSATION_COOKIE);
+  removeCookieWithDomain(LEGACY_CONVERSATION_COOKIE, baseDomain);
 };
 
 export const getUserCookieName = () => {
@@ -100,7 +102,5 @@ export const setCookieWithDomain = (
   Cookies.set(name, value, cookieOptions);
 };
 
-export const setConversationCookie = (value, baseDomain) => {
+export const setConversationCookie = (value, baseDomain) =>
   setCookieWithDomain(getConversationCookieName(), value, { baseDomain });
-  Cookies.remove(LEGACY_CONVERSATION_COOKIE);
-};

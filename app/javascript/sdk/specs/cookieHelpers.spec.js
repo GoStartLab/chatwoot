@@ -422,7 +422,7 @@ describe('conversation cookie', () => {
     expect(getConversationCookie()).toBe('this inbox');
   });
 
-  it('writes the cookie of the inbox on the base domain and drops the old one', () => {
+  it('writes the cookie of the inbox on the base domain and keeps the old one', () => {
     setConversationCookie('jwt', 'example.com');
 
     expect(Cookies.set).toHaveBeenCalledWith('cw_conversation_token-a', 'jwt', {
@@ -430,7 +430,7 @@ describe('conversation cookie', () => {
       sameSite: 'Lax',
       domain: 'example.com',
     });
-    expect(Cookies.remove).toHaveBeenCalledWith('cw_conversation');
+    expect(Cookies.remove).not.toHaveBeenCalled();
   });
 
   it('removes the cookie with and without the base domain', () => {
@@ -441,5 +441,8 @@ describe('conversation cookie', () => {
       domain: 'example.com',
     });
     expect(Cookies.remove).toHaveBeenCalledWith('cw_conversation');
+    expect(Cookies.remove).toHaveBeenCalledWith('cw_conversation', {
+      domain: 'example.com',
+    });
   });
 });
