@@ -57,3 +57,45 @@ describe('$chatwoot.setUser', () => {
     });
   });
 });
+
+describe('$chatwoot.reset', () => {
+  beforeEach(() => {
+    delete window.$chatwoot;
+    window.chatwootSettings = { baseDomain: 'example.com' };
+    IFrameHelper.getAppFrame = vi.fn(() => document.createElement('iframe'));
+    IFrameHelper.getUrl = vi.fn(() => 'https://app.chatwoot.com/widget');
+    vi.spyOn(Cookies, 'remove').mockImplementation(() => {});
+
+    window.chatwootSDK.run({
+      baseUrl: 'https://app.chatwoot.com',
+      websiteToken: 'website-token',
+    });
+  });
+
+  afterEach(() => {
+    delete window.$chatwoot;
+    delete window.chatwootSettings;
+    vi.restoreAllMocks();
+  });
+
+  it('removes the chat cookies also on the base domain', () => {
+    vi.spyOn(Cookies, 'get').mockReturnValue({
+      'cw_conversation_website-token': 'jwt',
+      'cw_user_website-token': 'hash',
+      cw_conversation: 'legacy',
+    });
+
+    window.$chatwoot.reset();
+
+    [
+      'cw_conversation_website-token',
+      'cw_user_website-token',
+      'cw_conversation',
+    ].forEach(name => {
+      expect(Cookies.remove).toHaveBeenCalledWith(name);
+      expect(Cookies.remove).toHaveBeenCalledWith(name, {
+        domain: 'example.com',
+      });
+    });
+  });
+});
