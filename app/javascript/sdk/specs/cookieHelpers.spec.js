@@ -2,9 +2,13 @@ import Cookies from 'js-cookie';
 import {
   computeHashForUserData,
   fnv1a128,
+  getConversationCookie,
+  getConversationCookieName,
   getUserCookieName,
   getUserString,
   hasUserKeys,
+  removeConversationCookie,
+  setConversationCookie,
   setCookieWithDomain,
 } from '../cookieHelpers';
 
@@ -387,5 +391,55 @@ describe('setCookieWithDomain', () => {
       sameSite: 'Lax',
       domain: 'example.com',
     });
+  });
+});
+
+describe('conversation cookie', () => {
+  beforeEach(() => {
+    window.$chatwoot = { websiteToken: 'token-a' };
+    vi.spyOn(Cookies, 'set').mockImplementation(() => {});
+    vi.spyOn(Cookies, 'remove').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    delete window.$chatwoot;
+    vi.restoreAllMocks();
+  });
+
+  it('is named after the inbox', () => {
+    expect(getConversationCookieName()).toBe('cw_conversation_token-a');
+  });
+
+  it('reads the cookie of the inbox, else the cookie without the inbox', () => {
+    const jar = { cw_conversation: 'legacy' };
+    vi.spyOn(Cookies, 'get').mockImplementation(name => jar[name]);
+    expect(getConversationCookie()).toBe('legacy');
+
+    jar['cw_conversation_token-b'] = 'other inbox';
+    expect(getConversationCookie()).toBe('legacy');
+
+    jar['cw_conversation_token-a'] = 'this inbox';
+    expect(getConversationCookie()).toBe('this inbox');
+  });
+
+  it('writes the cookie of the inbox on the base domain and drops the old one', () => {
+    setConversationCookie('jwt', 'example.com');
+
+    expect(Cookies.set).toHaveBeenCalledWith('cw_conversation_token-a', 'jwt', {
+      expires: 365,
+      sameSite: 'Lax',
+      domain: 'example.com',
+    });
+    expect(Cookies.remove).toHaveBeenCalledWith('cw_conversation');
+  });
+
+  it('removes the cookie with and without the base domain', () => {
+    removeConversationCookie('example.com');
+
+    expect(Cookies.remove).toHaveBeenCalledWith('cw_conversation_token-a');
+    expect(Cookies.remove).toHaveBeenCalledWith('cw_conversation_token-a', {
+      domain: 'example.com',
+    });
+    expect(Cookies.remove).toHaveBeenCalledWith('cw_conversation');
   });
 });

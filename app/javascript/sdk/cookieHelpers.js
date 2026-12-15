@@ -21,6 +21,29 @@ const normalizeUserAttribute = value => {
     .map(key => [key, value[key]]);
 };
 
+// One conversation cookie per inbox. With one name for every inbox, a page of
+// another inbox under the same `baseDomain` overwrote it, and the widget lost
+// its contact. A cookie set before has the old name and no domain.
+const LEGACY_CONVERSATION_COOKIE = 'cw_conversation';
+
+export const getConversationCookieName = () =>
+  `${LEGACY_CONVERSATION_COOKIE}_${window.$chatwoot.websiteToken}`;
+
+export const getConversationCookie = () =>
+  Cookies.get(getConversationCookieName()) ??
+  Cookies.get(LEGACY_CONVERSATION_COOKIE);
+
+// js-cookie removes a cookie only with the domain it was set with.
+export const removeCookieWithDomain = (name, baseDomain) => {
+  Cookies.remove(name);
+  if (baseDomain) Cookies.remove(name, { domain: baseDomain });
+};
+
+export const removeConversationCookie = baseDomain => {
+  removeCookieWithDomain(getConversationCookieName(), baseDomain);
+  Cookies.remove(LEGACY_CONVERSATION_COOKIE);
+};
+
 export const getUserCookieName = () => {
   const SET_USER_COOKIE_PREFIX = 'cw_user_';
   const { websiteToken: websiteIdentifier } = window.$chatwoot;
@@ -75,4 +98,9 @@ export const setCookieWithDomain = (
   }
 
   Cookies.set(name, value, cookieOptions);
+};
+
+export const setConversationCookie = (value, baseDomain) => {
+  setCookieWithDomain(getConversationCookieName(), value, { baseDomain });
+  Cookies.remove(LEGACY_CONVERSATION_COOKIE);
 };

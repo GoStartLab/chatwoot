@@ -12,6 +12,8 @@ import {
 import {
   computeHashForUserData,
   getUserCookieName,
+  removeConversationCookie,
+  removeCookieWithDomain,
   hasUserKeys,
 } from '../sdk/cookieHelpers';
 import {
@@ -205,8 +207,8 @@ const runSDK = ({ baseUrl, websiteToken }) => {
         IFrameHelper.events.toggleBubble();
       }
 
-      Cookies.remove('cw_conversation');
-      Cookies.remove(getUserCookieName());
+      removeConversationCookie(window.$chatwoot.baseDomain);
+      removeCookieWithDomain(getUserCookieName(), window.$chatwoot.baseDomain);
 
       const iframe = IFrameHelper.getAppFrame();
       iframe.src = IFrameHelper.getUrl({

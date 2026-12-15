@@ -34,3 +34,14 @@ patches:
       pre-chat ones, and getAttributes sends them when it gets the id of a
       conversation that is not resolved. A resolved last conversation counts
       as no conversation: the attributes wait for the next one.
+  - id: sdk-cookies-per-inbox
+    subject: 'fix: keep one conversation cookie per inbox and remove cookies on the base domain'
+    notes: >
+      No upstream pull request yet. The SDK named the conversation cookie
+      `cw_conversation` for every inbox, so with `baseDomain` a page of
+      another inbox overwrote it and the widget lost its contact. The cookie
+      is now `cw_conversation_<websiteToken>`; the SDK still reads the old
+      name, and drops it when it writes the new one. `reset()` and a refused
+      `setUser` removed the cookies without the domain they were set with, so
+      with `baseDomain` a sign-out kept the session. They now remove them with
+      and without `baseDomain`.
