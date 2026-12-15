@@ -28,7 +28,13 @@ import {
   CHATWOOT_READY,
 } from '../widget/constants/sdkEvents';
 import { SET_USER_ERROR } from '../widget/constants/errorTypes';
-import { getUserCookieName, setCookieWithDomain } from './cookieHelpers';
+import {
+  getConversationCookie,
+  getUserCookieName,
+  removeCookieWithDomain,
+  setConversationCookie,
+  setCookieWithDomain,
+} from './cookieHelpers';
 import {
   getAlertAudio,
   initOnEvents,
@@ -37,9 +43,7 @@ import { isFlatWidgetStyle } from './settingsHelper';
 import { popoutChatWindow } from '../widget/helpers/popoutHelper';
 
 const updateAuthCookie = (cookieContent, baseDomain = '') =>
-  setCookieWithDomain('cw_conversation', cookieContent, {
-    baseDomain,
-  });
+  setConversationCookie(cookieContent, baseDomain);
 
 const updateCampaignReadStatus = baseDomain => {
   const expireBy = new Date(Date.now() + 60 * 60 * 1000);
@@ -60,7 +64,7 @@ export const IFrameHelper = {
 
     loadCSS();
     const iframe = document.createElement('iframe');
-    const cwCookie = Cookies.get('cw_conversation');
+    const cwCookie = getConversationCookie();
     let widgetUrl = IFrameHelper.getUrl({ baseUrl, websiteToken });
     if (cwCookie) {
       widgetUrl = `${widgetUrl}&cw_conversation=${cwCookie}`;
@@ -213,7 +217,10 @@ export const IFrameHelper = {
       dispatchWindowEvent({ eventName: CHATWOOT_ERROR, data: data });
 
       if (errorType === SET_USER_ERROR) {
-        Cookies.remove(getUserCookieName());
+        removeCookieWithDomain(
+          getUserCookieName(),
+          window.$chatwoot.baseDomain
+        );
       }
     },
     onEvent({ eventIdentifier: eventName, data }) {
@@ -251,7 +258,7 @@ export const IFrameHelper = {
 
     popoutChatWindow: ({ locale } = {}) => {
       const { baseUrl, websiteToken } = window.$chatwoot;
-      const cwCookie = Cookies.get('cw_conversation');
+      const cwCookie = getConversationCookie();
       window.$chatwoot.toggle('close');
       popoutChatWindow(baseUrl, websiteToken, locale, cwCookie);
     },
