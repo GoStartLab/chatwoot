@@ -41,9 +41,16 @@ export const removeCookieWithDomain = (name, baseDomain) => {
   if (baseDomain) Cookies.remove(name, { domain: baseDomain });
 };
 
-export const removeConversationCookie = baseDomain => {
-  removeCookieWithDomain(getConversationCookieName(), baseDomain);
-  removeCookieWithDomain(LEGACY_CONVERSATION_COOKIE, baseDomain);
+// A sign-out removes the session of every inbox the page can see: with
+// `baseDomain`, the pages of other inboxes share these cookies.
+export const removeChatCookies = baseDomain => {
+  Object.keys(Cookies.get())
+    .filter(
+      name =>
+        name.startsWith(LEGACY_CONVERSATION_COOKIE) ||
+        name.startsWith('cw_user_')
+    )
+    .forEach(name => removeCookieWithDomain(name, baseDomain));
 };
 
 export const getUserCookieName = () => {

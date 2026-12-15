@@ -44,5 +44,7 @@ patches:
       name until the inbox writes its own cookie, and only `reset()` removes
       it, because it can belong to another inbox. `reset()` and a refused
       `setUser` removed the cookies without the domain they were set with, so
-      with `baseDomain` a sign-out kept the session. They now remove them with
-      and without `baseDomain`.
+      with `baseDomain` a sign-out kept the session. A refused `setUser` now
+      removes its cookie with and without `baseDomain`. `reset()` removes
+      every `cw_conversation*` and `cw_user_*` cookie the page sees, with and
+      without `baseDomain`: the pages of other inboxes share them.

@@ -7,7 +7,7 @@ import {
   getUserCookieName,
   getUserString,
   hasUserKeys,
-  removeConversationCookie,
+  removeChatCookies,
   setConversationCookie,
   setCookieWithDomain,
 } from '../cookieHelpers';
@@ -433,16 +433,28 @@ describe('conversation cookie', () => {
     expect(Cookies.remove).not.toHaveBeenCalled();
   });
 
-  it('removes the cookie with and without the base domain', () => {
-    removeConversationCookie('example.com');
+  it('removes every chat cookie with and without the base domain', () => {
+    vi.spyOn(Cookies, 'get').mockReturnValue({
+      'cw_conversation_token-a': 'a',
+      'cw_conversation_token-b': 'b',
+      cw_conversation: 'legacy',
+      'cw_user_token-b': 'hash',
+      other: 'kept',
+    });
 
-    expect(Cookies.remove).toHaveBeenCalledWith('cw_conversation_token-a');
-    expect(Cookies.remove).toHaveBeenCalledWith('cw_conversation_token-a', {
-      domain: 'example.com',
+    removeChatCookies('example.com');
+
+    [
+      'cw_conversation_token-a',
+      'cw_conversation_token-b',
+      'cw_conversation',
+      'cw_user_token-b',
+    ].forEach(name => {
+      expect(Cookies.remove).toHaveBeenCalledWith(name);
+      expect(Cookies.remove).toHaveBeenCalledWith(name, {
+        domain: 'example.com',
+      });
     });
-    expect(Cookies.remove).toHaveBeenCalledWith('cw_conversation');
-    expect(Cookies.remove).toHaveBeenCalledWith('cw_conversation', {
-      domain: 'example.com',
-    });
+    expect(Cookies.remove).not.toHaveBeenCalledWith('other');
   });
 });

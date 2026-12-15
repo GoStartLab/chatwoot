@@ -78,7 +78,13 @@ describe('$chatwoot.reset', () => {
     vi.restoreAllMocks();
   });
 
-  it('removes the cookies of the inbox also on the base domain', () => {
+  it('removes the chat cookies also on the base domain', () => {
+    vi.spyOn(Cookies, 'get').mockReturnValue({
+      'cw_conversation_website-token': 'jwt',
+      'cw_user_website-token': 'hash',
+      cw_conversation: 'legacy',
+    });
+
     window.$chatwoot.reset();
 
     [
