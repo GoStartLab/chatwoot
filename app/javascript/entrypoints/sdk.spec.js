@@ -81,7 +81,11 @@ describe('$chatwoot.reset', () => {
   it('removes the cookies of the inbox also on the base domain', () => {
     window.$chatwoot.reset();
 
-    ['cw_conversation_website-token', 'cw_user_website-token'].forEach(name => {
+    [
+      'cw_conversation_website-token',
+      'cw_user_website-token',
+      'cw_conversation',
+    ].forEach(name => {
       expect(Cookies.remove).toHaveBeenCalledWith(name);
       expect(Cookies.remove).toHaveBeenCalledWith(name, {
         domain: 'example.com',
