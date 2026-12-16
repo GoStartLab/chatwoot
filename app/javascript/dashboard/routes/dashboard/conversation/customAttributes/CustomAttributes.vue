@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import Draggable from 'vuedraggable';
 import { useToggle } from '@vueuse/core';
 import { useRoute } from 'vue-router';
@@ -44,6 +44,7 @@ const { isAdmin } = useAdmin();
 const dragging = ref(false);
 
 const [showAllAttributes, toggleShowAllAttributes] = useToggle(false);
+const showEmptyAttributes = ref(false);
 
 const currentChat = computed(() => getters.getSelectedChat.value);
 const attributes = computed(() =>
@@ -68,6 +69,10 @@ const customAttributes = computed(() => {
 });
 
 const conversationId = computed(() => currentChat.value.id);
+
+watch(conversationId, () => {
+  showEmptyAttributes.value = false;
+});
 
 const toggleButtonText = computed(() =>
   !showAllAttributes.value
@@ -122,41 +127,75 @@ const combinedElements = computed(() => {
   });
 });
 
+// An account defines its attributes for every inbox, so most of them can be
+// empty for a given contact. `false` and 0 are values.
+const isEmptyAttribute = ({ type, value }) =>
+  type === 'custom_attribute' && (value ?? '') === '';
+
+const emptyAttributesCount = computed(
+  () => combinedElements.value.filter(isEmptyAttribute).length
+);
+
+const visibleElements = computed(() =>
+  showEmptyAttributes.value
+    ? combinedElements.value
+    : combinedElements.value.filter(element => !isEmptyAttribute(element))
+);
+
+const emptyToggleButtonText = computed(() =>
+  showEmptyAttributes.value
+    ? t('CUSTOM_ATTRIBUTES.HIDE_EMPTY')
+    : t('CUSTOM_ATTRIBUTES.SHOW_EMPTY', { count: emptyAttributesCount.value })
+);
+
+// The empty attributes can come after the first 5, so showing them lifts the limit.
+const hasMoreElements = computed(
+  () => !showEmptyAttributes.value && visibleElements.value.length > 5
+);
+
 const displayedElements = computed(() => {
-  if (showAllAttributes.value || combinedElements.value.length <= 5) {
-    return combinedElements.value;
+  if (showAllAttributes.value || !hasMoreElements.value) {
+    return visibleElements.value;
   }
 
   // Show first 5 elements in the order they appear
-  return combinedElements.value.slice(0, 5);
+  return visibleElements.value.slice(0, 5);
 });
 
-// Reorder elements with static elements position preserved
+// Reorder elements with the position of the hidden elements preserved
 // There is case where all the static elements will not be available (API, Email channels, etc).
-// In that case, we need to preserve the order of the static elements and
+// The empty attributes can be hidden too.
+// In that case, we need to preserve the order of the hidden elements and
 // insert them in the correct position.
-const reorderElementsWithStaticPreservation = (
+const reorderElementsWithHiddenPreservation = (
   savedOrder = [],
   currentOrder = []
 ) => {
   const finalOrder = [...currentOrder];
   const visibleKeys = new Set(currentOrder);
+  const attributeKeys = new Set(
+    attributes.value.map(attribute => attribute.attribute_key)
+  );
 
-  // Process hidden static elements from saved order
+  // Process hidden elements from saved order
   savedOrder
-    // Find static elements that aren't currently visible
-    .filter(key => key.startsWith('static-') && !visibleKeys.has(key))
-    .forEach(staticKey => {
-      // Find next visible element after this static element in saved order
+    // Find static elements and attributes that aren't currently visible
+    .filter(
+      key =>
+        (key.startsWith('static-') || attributeKeys.has(key)) &&
+        !visibleKeys.has(key)
+    )
+    .forEach(hiddenKey => {
+      // Find next visible element after this hidden element in saved order
       const nextVisible = savedOrder
-        .slice(savedOrder.indexOf(staticKey))
+        .slice(savedOrder.indexOf(hiddenKey))
         .find(key => visibleKeys.has(key));
 
       // If next visible element found, insert before it; otherwise add to end
       if (nextVisible) {
-        finalOrder.splice(finalOrder.indexOf(nextVisible), 0, staticKey);
+        finalOrder.splice(finalOrder.indexOf(nextVisible), 0, hiddenKey);
       } else {
-        finalOrder.push(staticKey);
+        finalOrder.push(hiddenKey);
       }
     });
 
@@ -167,10 +206,14 @@ const onDragEnd = () => {
   dragging.value = false;
   // Get the saved and current saved order
   const savedOrder = uiSettings.value[orderKey.value] ?? [];
-  const currentOrder = combinedElements.value.map(({ key }) => key);
+  const currentOrder = visibleElements.value.map(({ key }) => key);
+  // An attribute created after the order was saved is not in it
+  const newKeys = combinedElements.value
+    .map(({ key }) => key)
+    .filter(key => !savedOrder.includes(key));
 
-  const finalOrder = reorderElementsWithStaticPreservation(
-    savedOrder,
+  const finalOrder = reorderElementsWithHiddenPreservation(
+    [...savedOrder, ...newKeys],
     currentOrder
   );
 
@@ -286,7 +329,7 @@ const evenClass = [
           :class="{
             'cursor-grab': showAllAttributes,
             'last:border-transparent dark:last:border-transparent':
-              combinedElements.length <= 5,
+              visibleElements.length <= 5,
           }"
         >
           <template v-if="element.type === 'static_attribute'">
@@ -315,7 +358,7 @@ const evenClass = [
       </template>
     </Draggable>
 
-    <div v-if="!displayedElements.length" class="p-3">
+    <div v-if="!combinedElements.length" class="p-3">
       <p class="text-center">
         {{ t('CONVERSATION_CUSTOM_ATTRIBUTES.NO_RECORDS_FOUND') }}
       </p>
@@ -329,9 +372,13 @@ const evenClass = [
         />
       </router-link>
     </div>
-    <!-- Show more and show less buttons show it if the combinedElements length is greater than 5 -->
-    <div v-if="combinedElements.length > 5" class="flex items-center px-2 py-2">
+    <!-- Show more and show less buttons show it if the visibleElements length is greater than 5 -->
+    <div
+      v-if="hasMoreElements || emptyAttributesCount"
+      class="flex flex-wrap items-center px-2 py-2"
+    >
       <NextButton
+        v-if="hasMoreElements"
         ghost
         xs
         :icon="
@@ -339,6 +386,15 @@ const evenClass = [
         "
         :label="toggleButtonText"
         @click="onClickToggle"
+      />
+      <NextButton
+        v-if="emptyAttributesCount"
+        ghost
+        slate
+        xs
+        :icon="showEmptyAttributes ? 'i-lucide-eye-off' : 'i-lucide-eye'"
+        :label="emptyToggleButtonText"
+        @click="showEmptyAttributes = !showEmptyAttributes"
       />
     </div>
   </div>
