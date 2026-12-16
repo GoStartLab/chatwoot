@@ -56,3 +56,11 @@ patches:
       contact. The contact and conversation panels now show the attributes
       with a value, and a button shows the empty ones so that an agent can
       fill them in. Strings live in the fazer-ai i18n files.
+  - id: widget-merge-conversation-attributes
+    subject: 'fix: keep the other conversation attributes when the widget sets some'
+    notes: >
+      No upstream pull request yet. The widget endpoint replaced every custom
+      attribute of the conversation, so a page that sends only `origin` removed
+      the attributes of the other pages, the agents and the bot. It now merges
+      them, as the contact endpoint does. `destroy_custom_attributes` still
+      removes a key.

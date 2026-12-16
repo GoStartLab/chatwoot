@@ -68,7 +68,8 @@ class Api::V1::Widget::ConversationsController < Api::V1::Widget::BaseController
   end
 
   def set_custom_attributes
-    conversation.update!(custom_attributes: permitted_params[:custom_attributes])
+    new_attributes = permitted_params[:custom_attributes].to_h
+    conversation.update!(custom_attributes: conversation.custom_attributes.to_h.merge(new_attributes))
   end
 
   def destroy_custom_attributes
