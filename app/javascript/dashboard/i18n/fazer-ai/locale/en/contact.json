@@ -51,5 +51,9 @@
       "DISMISSED": "Dismissed",
       "ERROR": "Could not update the contact"
     }
+  },
+  "CUSTOM_ATTRIBUTES": {
+    "SHOW_EMPTY": "Show empty ({count})",
+    "HIDE_EMPTY": "Hide empty"
   }
 }
