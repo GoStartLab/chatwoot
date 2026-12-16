@@ -375,6 +375,18 @@ RSpec.describe '/api/v1/widget/conversations/toggle_typing', type: :request do
         # conversation custom attributes should have "product_name" key with value "Chatwoot"
         expect(conversation.custom_attributes).to include('product_name' => 'Chatwoot')
       end
+
+      it 'keeps the attributes that the call does not send' do
+        conversation.update!(custom_attributes: { 'origin' => 'app', 'product_name' => 'Old' })
+
+        post '/api/v1/widget/conversations/set_custom_attributes',
+             headers: { 'X-Auth-Token' => token },
+             params: params,
+             as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(conversation.reload.custom_attributes).to eq('origin' => 'app', 'product_name' => 'Chatwoot')
+      end
     end
   end
 
