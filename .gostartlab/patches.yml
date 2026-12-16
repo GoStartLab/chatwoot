@@ -48,3 +48,11 @@ patches:
       removes its cookie with and without `baseDomain`. `reset()` removes
       every `cw_conversation*` and `cw_user_*` cookie the page sees, with and
       without `baseDomain`: the pages of other inboxes share them.
+  - id: hide-empty-custom-attributes
+    subject: 'feat: hide the empty custom attributes in the conversation sidebar'
+    notes: >
+      No upstream pull request yet. Attribute definitions belong to the
+      account, so the sidebar listed the attributes of every product on each
+      contact. The contact and conversation panels now show the attributes
+      with a value, and a button shows the empty ones so that an agent can
+      fill them in. Strings live in the fazer-ai i18n files.

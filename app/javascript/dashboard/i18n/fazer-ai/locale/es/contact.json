@@ -51,5 +51,9 @@
       "DISMISSED": "Descartado",
       "ERROR": "No se pudo actualizar el contacto"
     }
+  },
+  "CUSTOM_ATTRIBUTES": {
+    "SHOW_EMPTY": "Mostrar vacíos ({count})",
+    "HIDE_EMPTY": "Ocultar vacíos"
   }
 }
