@@ -387,6 +387,18 @@ RSpec.describe '/api/v1/widget/conversations/toggle_typing', type: :request do
         expect(response).to have_http_status(:success)
         expect(conversation.reload.custom_attributes).to eq('origin' => 'app', 'product_name' => 'Chatwoot')
       end
+
+      it 'sets the values when the conversation has a null column' do
+        conversation.update_column(:custom_attributes, nil) # rubocop:disable Rails/SkipsModelValidations
+
+        post '/api/v1/widget/conversations/set_custom_attributes',
+             headers: { 'X-Auth-Token' => token },
+             params: params,
+             as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(conversation.reload.custom_attributes).to eq('product_name' => 'Chatwoot')
+      end
     end
   end
 
