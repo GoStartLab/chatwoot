@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import Draggable from 'vuedraggable';
 import { useToggle } from '@vueuse/core';
 import { useRoute } from 'vue-router';
@@ -69,6 +69,10 @@ const customAttributes = computed(() => {
 });
 
 const conversationId = computed(() => currentChat.value.id);
+
+watch(conversationId, () => {
+  showEmptyAttributes.value = false;
+});
 
 const toggleButtonText = computed(() =>
   !showAllAttributes.value
@@ -144,8 +148,13 @@ const emptyToggleButtonText = computed(() =>
     : t('CUSTOM_ATTRIBUTES.SHOW_EMPTY', { count: emptyAttributesCount.value })
 );
 
+// The empty attributes can come after the first 5, so showing them lifts the limit.
+const hasMoreElements = computed(
+  () => !showEmptyAttributes.value && visibleElements.value.length > 5
+);
+
 const displayedElements = computed(() => {
-  if (showAllAttributes.value || visibleElements.value.length <= 5) {
+  if (showAllAttributes.value || !hasMoreElements.value) {
     return visibleElements.value;
   }
 
@@ -198,9 +207,13 @@ const onDragEnd = () => {
   // Get the saved and current saved order
   const savedOrder = uiSettings.value[orderKey.value] ?? [];
   const currentOrder = visibleElements.value.map(({ key }) => key);
+  // An attribute created after the order was saved is not in it
+  const newKeys = combinedElements.value
+    .map(({ key }) => key)
+    .filter(key => !savedOrder.includes(key));
 
   const finalOrder = reorderElementsWithHiddenPreservation(
-    savedOrder,
+    [...savedOrder, ...newKeys],
     currentOrder
   );
 
@@ -361,11 +374,11 @@ const evenClass = [
     </div>
     <!-- Show more and show less buttons show it if the visibleElements length is greater than 5 -->
     <div
-      v-if="visibleElements.length > 5 || emptyAttributesCount"
+      v-if="hasMoreElements || emptyAttributesCount"
       class="flex flex-wrap items-center px-2 py-2"
     >
       <NextButton
-        v-if="visibleElements.length > 5"
+        v-if="hasMoreElements"
         ghost
         xs
         :icon="

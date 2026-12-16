@@ -5,6 +5,7 @@ import CustomAttributes from '../CustomAttributes.vue';
 const definitions = ref([]);
 const contactAttributes = ref({});
 const uiSettings = ref({});
+const conversationId = ref(1);
 const updateUISettings = vi.fn();
 
 vi.mock('vue-router', () => ({ useRoute: () => ({ params: {} }) }));
@@ -23,7 +24,10 @@ vi.mock('dashboard/composables/useUISettings', () => ({
 vi.mock('dashboard/composables/store', () => ({
   useStore: () => ({ dispatch: vi.fn() }),
   useStoreGetters: () => ({
-    getSelectedChat: computed(() => ({ id: 1, meta: { sender: { id: 7 } } })),
+    getSelectedChat: computed(() => ({
+      id: conversationId.value,
+      meta: { sender: { id: 7 } },
+    })),
     'attributes/getAttributesByModel': computed(() => () => definitions.value),
     'contacts/getContact': computed(() => () => ({
       custom_attributes: contactAttributes.value,
@@ -79,6 +83,7 @@ describe('CustomAttributes', () => {
     definitions.value = define('plan', 'onboarding', 'language');
     contactAttributes.value = { plan: 'pro', onboarding: '' };
     uiSettings.value = {};
+    conversationId.value = 1;
     updateUISettings.mockClear();
   });
 
@@ -103,16 +108,33 @@ describe('CustomAttributes', () => {
     expect(shownKeys(wrapper)).toEqual(['plan']);
   });
 
-  it('counts only the visible attributes for the show more button', async () => {
+  it('hides the empty attributes again in another conversation', async () => {
+    const wrapper = mountPanel();
+    await findButton(wrapper, 'CUSTOM_ATTRIBUTES.SHOW_EMPTY').trigger('click');
+
+    conversationId.value = 2;
+    await flushPromises();
+    expect(shownKeys(wrapper)).toEqual(['plan']);
+  });
+
+  it('counts only the attributes with a value for the show more button', () => {
     definitions.value = define('a', 'b', 'c', 'd', 'e', 'f');
     contactAttributes.value = { a: '1', f: '6' };
     const wrapper = mountPanel();
     expect(shownKeys(wrapper)).toEqual(['a', 'f']);
     expect(findButton(wrapper, 'CUSTOM_ATTRIBUTES.SHOW_MORE')).toBeUndefined();
+  });
 
-    await findButton(wrapper, 'CUSTOM_ATTRIBUTES.SHOW_EMPTY').trigger('click');
+  it('shows the empty attributes that come after the first five', async () => {
+    definitions.value = define('a', 'b', 'c', 'd', 'e', 'f', 'empty');
+    contactAttributes.value = { a: 1, b: 1, c: 1, d: 1, e: 1, f: 1 };
+    const wrapper = mountPanel();
     expect(shownKeys(wrapper)).toHaveLength(5);
     expect(findButton(wrapper, 'CUSTOM_ATTRIBUTES.SHOW_MORE')).toBeDefined();
+
+    await findButton(wrapper, 'CUSTOM_ATTRIBUTES.SHOW_EMPTY').trigger('click');
+    expect(shownKeys(wrapper)).toContain('empty');
+    expect(findButton(wrapper, 'CUSTOM_ATTRIBUTES.SHOW_MORE')).toBeUndefined();
   });
 
   it('does not say there are no attributes when all of them are empty', () => {
@@ -123,34 +145,39 @@ describe('CustomAttributes', () => {
     expect(findButton(wrapper, 'CUSTOM_ATTRIBUTES.SHOW_EMPTY')).toBeDefined();
   });
 
-  it('keeps the place of the hidden attributes when the visible ones move', async () => {
-    definitions.value = define('a', 'hidden', 'b', 'c');
-    contactAttributes.value = { a: '1', b: '2', c: '3' };
-    uiSettings.value = {
-      conversation_elements_order_conversation_contact_panel: [
-        'a',
-        'hidden',
-        'b',
-        'c',
-      ],
-      show_all_attributes_conversation_contact_panel: true,
+  describe('when the agent drags an attribute', () => {
+    const ORDER_KEY = 'conversation_elements_order_conversation_contact_panel';
+
+    const dragLastToFirst = savedOrder => {
+      uiSettings.value = {
+        [ORDER_KEY]: savedOrder,
+        show_all_attributes_conversation_contact_panel: true,
+      };
+      const draggable = mountPanel().findComponent(DraggableStub);
+      const { list } = draggable.props();
+      // vuedraggable moves the item inside the list it gets.
+      list.splice(0, 0, list.pop());
+      draggable.vm.$emit('end');
     };
-    const wrapper = mountPanel();
-    await flushPromises();
 
-    const draggable = wrapper.findComponent(DraggableStub);
-    const { list } = draggable.props();
-    // vuedraggable moves the item inside the list it gets.
-    list.splice(0, 0, list.pop());
-    draggable.vm.$emit('end');
+    it('keeps the place of the hidden attributes', () => {
+      definitions.value = define('a', 'hidden', 'b', 'c');
+      contactAttributes.value = { a: '1', b: '2', c: '3' };
+      dragLastToFirst(['a', 'hidden', 'b', 'c']);
 
-    expect(updateUISettings).toHaveBeenLastCalledWith({
-      conversation_elements_order_conversation_contact_panel: [
-        'c',
-        'a',
-        'hidden',
-        'b',
-      ],
+      expect(updateUISettings).toHaveBeenLastCalledWith({
+        [ORDER_KEY]: ['c', 'a', 'hidden', 'b'],
+      });
+    });
+
+    it('keeps the hidden attributes that the saved order does not have', () => {
+      definitions.value = define('a', 'b', 'newHidden', 'c');
+      contactAttributes.value = { a: '1', b: '2' };
+      dragLastToFirst(['a', 'b']);
+
+      expect(updateUISettings).toHaveBeenLastCalledWith({
+        [ORDER_KEY]: ['b', 'a', 'newHidden', 'c'],
+      });
     });
   });
 });
