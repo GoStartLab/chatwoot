@@ -127,6 +127,9 @@
             {% if brand_name != '' %}
               <tr style="margin: 0;">
                 <td class="footer" style="padding: 20px 8px 0; text-align: center; color: #64748B; font-size: 13px; line-height: 21px;">
+                  {% if brand_footer_logo_url != nil and brand_footer_logo_url != '' %}
+                    <img src="{{ brand_footer_logo_url }}" alt="{{ brand_name | escape }}" height="20" style="height: 20px; width: auto; border: none; display: block; margin: 0 auto 8px;" />
+                  {% endif %}
                   {{ 'mailer.common.sent_by_prefix' | t }}
                   {% if brand_url != nil and brand_url != '' %}
                     <a href="{{ brand_url | escape }}" style="color: {{ brand_color_text }}; font-weight: 600; text-decoration: none;">{{ brand_name | escape }}</a>.
