@@ -144,6 +144,17 @@ describe('#ContactsAPI', () => {
           params: { include_contact_inboxes: false, page: 1, sort: 'name' },
         }
       );
+
+      contactAPI.filter(1, 'name', queryPayload, {
+        includeContactInboxes: true,
+      });
+      expect(axiosMock.post).toHaveBeenLastCalledWith(
+        '/api/v1/contacts/filter',
+        queryPayload,
+        {
+          params: { include_contact_inboxes: true, page: 1, sort: 'name' },
+        }
+      );
     });
 
     it('#destroyAvatar', () => {
