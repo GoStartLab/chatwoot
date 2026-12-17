@@ -236,6 +236,13 @@ RSpec.describe ConversationReplyMailer do
       end
       let(:mail) { described_class.reply_without_summary(conversation, incoming_email_message.id).deliver_now }
 
+      it 'sends to the email of the signed login when the contact has no email' do
+        conversation.contact.update!(email: nil, additional_attributes: { claimed_email: 'typed@example.com',
+                                                                          claimed_login_email: 'login@example.com' })
+
+        expect(mail.to).to eq(['login@example.com'])
+      end
+
       it 'applies the account branded email layout' do
         account.enable_features!(:branded_email_templates)
         create(:email_template, :layout, account: account, body: '<html><body>Account Brand {{ content_for_layout }}</body></html>')

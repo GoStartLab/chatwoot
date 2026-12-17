@@ -206,8 +206,8 @@ class ConversationReplyMailer < ApplicationMailer # rubocop:disable Metrics/Clas
   end
 
   def to_emails
-    # if there is no to_emails from content_attributes, send it to @contact&.email
-    to_emails_from_content_attributes.presence || [@contact&.email]
+    # if there is no to_emails from content_attributes, send it to the contact
+    to_emails_from_content_attributes.presence || [UnprovenContactMergeGuard.reply_email(@contact)]
   end
 
   def inbound_email_enabled?

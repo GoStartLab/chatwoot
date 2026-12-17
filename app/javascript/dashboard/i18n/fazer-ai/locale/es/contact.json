@@ -39,6 +39,10 @@
   },
   "CONTACT_PANEL": {
     "OPEN_IN_AGENTS": "Abrir en fazer.ai agents",
+    "OTHER_PRODUCT": {
+      "TITLE": "También es cliente en: {name}",
+      "LOGIN_EMAIL": "Correo del inicio de sesión: {name}"
+    },
     "UNVERIFIED_DETAILS": {
       "TITLE": "Informado por el visitante, sin verificar",
       "DESCRIPTION": "El visitante escribió esto en el chat del sitio o por la API. Nada demuestra que sea suyo, por eso no se guardó en el contacto.",
