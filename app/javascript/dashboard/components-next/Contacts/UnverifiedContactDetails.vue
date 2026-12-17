@@ -5,6 +5,10 @@
 // makes it the contact's own, or, when another contact already holds it, opens that contact to
 // merge the two after checking.
 //
+// claimed_login_email is different: the product sent it on a signed login. When the contact that
+// holds it has another identifier, the person is a customer of another product of the account. The
+// two contacts stay apart, so the panel names the inboxes of the other one and offers no merge.
+//
 // The contact page reads its contact through the store getter, which camelizes every key, nested
 // ones included (additionalAttributes.claimedEmail); the conversation panel passes the raw
 // payload. Both shapes are read.
@@ -50,16 +54,74 @@ const CLAIMS = [
   },
 ];
 
-const claims = computed(() => {
-  const attributes =
+const attributes = computed(
+  () =>
     props.contact.additional_attributes ||
     props.contact.additionalAttributes ||
-    {};
-  return CLAIMS.map(claim => ({
+    {}
+);
+
+const loginEmail = computed(
+  () =>
+    attributes.value.claimed_login_email || attributes.value.claimedLoginEmail
+);
+
+const claims = computed(() =>
+  CLAIMS.map(claim => ({
     ...claim,
-    value: attributes[claim.claimKey] || attributes[claim.camelKey],
-  })).filter(claim => claim.value);
+    value: attributes.value[claim.claimKey] || attributes.value[claim.camelKey],
+  })).filter(claim => claim.value)
+);
+
+const isLoginEmail = claim =>
+  claim.field === 'email' &&
+  claim.value.toLowerCase() === loginEmail.value?.toLowerCase();
+
+// The email claim and the login email are usually the same value: one lookup answers both.
+const loginEmailClaim = computed(() => claims.value.find(isLoginEmail));
+
+const lookups = computed(() =>
+  loginEmail.value && !loginEmailClaim.value
+    ? [
+        ...claims.value,
+        { key: 'login_email', field: 'email', value: loginEmail.value },
+      ]
+    : claims.value
+);
+
+const loginEmailHolder = computed(
+  () => holders.value[loginEmailClaim.value ? 'email' : 'login_email']
+);
+
+const otherProduct = computed(() => {
+  const holder = loginEmailHolder.value;
+  if (!holder?.identifier) return null;
+
+  // Inboxes of one product can share a name.
+  const names = (holder.contact_inboxes || []).map(({ inbox }) => inbox?.name);
+  return {
+    id: holder.id,
+    inboxes:
+      [...new Set(names.filter(Boolean))].join(', ') || holder.name || '',
+  };
 });
+
+// Replies go to the login email when the contact has no email, so the agent always sees it: here, or
+// as a claim when both are the same value.
+const showsLoginEmail = computed(
+  () =>
+    !!otherProduct.value ||
+    (!!loginEmail.value && !loginEmailClaim.value && !props.contact.email)
+);
+
+// The login email waits for its lookup, so it does not show first as typed by the visitor.
+const visibleClaims = computed(() =>
+  claims.value.filter(
+    claim =>
+      !isLoginEmail(claim) ||
+      (loginEmailHolder.value !== undefined && !otherProduct.value)
+  )
+);
 
 // An exact match through the contacts filter (email compared case-insensitively there): a text
 // search matches substrings of names and identifiers too and pages its results, so the holder can
@@ -68,16 +130,21 @@ const findHolder = async claim => {
   try {
     const {
       data: { payload },
-    } = await ContactAPI.filter(1, 'name', {
-      payload: [
-        {
-          attribute_key: claim.field,
-          filter_operator: 'equal_to',
-          values: [claim.value],
-          query_operator: null,
-        },
-      ],
-    });
+    } = await ContactAPI.filter(
+      1,
+      'name',
+      {
+        payload: [
+          {
+            attribute_key: claim.field,
+            filter_operator: 'equal_to',
+            values: [claim.value],
+            query_operator: null,
+          },
+        ],
+      },
+      { includeContactInboxes: true }
+    );
     return payload.find(other => other.id !== props.contact.id) || null;
   } catch {
     return null;
@@ -91,34 +158,47 @@ watch(
   () =>
     [
       props.contact.id,
-      ...claims.value.map(claim => `${claim.field}:${claim.value}`),
+      ...lookups.value.map(
+        ({ key, field, value }) => `${key || field}:${value}`
+      ),
     ].join('|'),
   async () => {
     latestLookup += 1;
     const lookup = latestLookup;
     holders.value = {};
     const entries = await Promise.all(
-      claims.value.map(async claim => [claim.field, await findHolder(claim)])
+      lookups.value.map(async lookupItem => [
+        lookupItem.key || lookupItem.field,
+        await findHolder(lookupItem),
+      ])
     );
     if (lookup === latestLookup) holders.value = Object.fromEntries(entries);
   },
   { immediate: true }
 );
 
-const settle = async (claim, attributes, successMessage) => {
+const settle = async (claim, changes, successMessage) => {
   updatingField.value = claim.field;
+  // Settling the login email ends it as the address for replies too.
+  const settlesLoginEmail = isLoginEmail(claim);
   try {
     await store.dispatch('contacts/update', {
       id: props.contact.id,
-      ...attributes,
-      additional_attributes: { [claim.claimKey]: null },
+      ...changes,
+      additional_attributes: {
+        [claim.claimKey]: null,
+        ...(settlesLoginEmail && { claimed_login_email: null }),
+      },
     });
     useAlert(successMessage);
     emit('settled', {
-      changes: attributes[claim.field]
-        ? { [claim.camelField]: attributes[claim.field] }
+      changes: changes[claim.field]
+        ? { [claim.camelField]: changes[claim.field] }
         : {},
-      claimKey: claim.camelKey,
+      claimKeys: [
+        claim.camelKey,
+        ...(settlesLoginEmail ? ['claimedLoginEmail'] : []),
+      ],
     });
   } catch (error) {
     useAlert(
@@ -147,58 +227,85 @@ const dismissClaim = claim =>
 <!-- eslint-disable-next-line vue/no-root-v-if -->
 <template>
   <div
-    v-if="claims.length"
-    class="flex flex-col w-full gap-3 p-3 rounded-lg outline outline-1 outline-n-amber-6 bg-n-amber-2"
+    v-if="showsLoginEmail || visibleClaims.length"
+    class="flex flex-col w-full gap-3"
   >
-    <div class="flex flex-col gap-1">
-      <span class="text-sm font-medium text-n-amber-11">
-        {{ t('CONTACT_PANEL.UNVERIFIED_DETAILS.TITLE') }}
-      </span>
-      <span class="text-xs text-n-slate-11">
-        {{ t('CONTACT_PANEL.UNVERIFIED_DETAILS.DESCRIPTION') }}
-      </span>
-    </div>
     <div
-      v-for="claim in claims"
-      :key="claim.field"
-      class="flex flex-col gap-1.5"
+      v-if="showsLoginEmail"
+      class="flex flex-col gap-1 p-3 rounded-lg outline outline-1 outline-n-weak bg-n-alpha-1"
     >
-      <span class="text-xs text-n-slate-11">
-        {{ claim.label }}
-      </span>
-      <span class="text-sm break-all text-n-slate-12">{{ claim.value }}</span>
       <router-link
-        v-if="holders[claim.field]"
+        v-if="otherProduct"
         :to="{
           name: 'contacts_edit',
-          params: { contactId: holders[claim.field].id },
+          params: { contactId: otherProduct.id },
         }"
-        class="text-xs text-n-blue-11 hover:underline"
+        class="text-sm font-medium break-words text-n-blue-11 hover:underline"
       >
         {{
-          t('CONTACT_PANEL.UNVERIFIED_DETAILS.HELD_BY', {
-            name: holders[claim.field].name,
+          t('CONTACT_PANEL.OTHER_PRODUCT.TITLE', {
+            name: otherProduct.inboxes,
           })
         }}
       </router-link>
-      <div class="flex gap-2">
-        <Button
-          v-if="!holders[claim.field]"
-          :label="t('CONTACT_PANEL.UNVERIFIED_DETAILS.CONFIRM')"
-          size="xs"
-          color="amber"
-          :is-loading="updatingField === claim.field"
-          :disabled="!!updatingField"
-          @click="confirmClaim(claim)"
-        />
-        <Button
-          :label="t('CONTACT_PANEL.UNVERIFIED_DETAILS.DISMISS')"
-          size="xs"
-          variant="faded"
-          color="slate"
-          :disabled="!!updatingField"
-          @click="dismissClaim(claim)"
-        />
+      <span class="text-xs break-all text-n-slate-11">
+        {{ t('CONTACT_PANEL.OTHER_PRODUCT.LOGIN_EMAIL', { name: loginEmail }) }}
+      </span>
+    </div>
+    <div
+      v-if="visibleClaims.length"
+      class="flex flex-col w-full gap-3 p-3 rounded-lg outline outline-1 outline-n-amber-6 bg-n-amber-2"
+    >
+      <div class="flex flex-col gap-1">
+        <span class="text-sm font-medium text-n-amber-11">
+          {{ t('CONTACT_PANEL.UNVERIFIED_DETAILS.TITLE') }}
+        </span>
+        <span class="text-xs text-n-slate-11">
+          {{ t('CONTACT_PANEL.UNVERIFIED_DETAILS.DESCRIPTION') }}
+        </span>
+      </div>
+      <div
+        v-for="claim in visibleClaims"
+        :key="claim.field"
+        class="flex flex-col gap-1.5"
+      >
+        <span class="text-xs text-n-slate-11">
+          {{ claim.label }}
+        </span>
+        <span class="text-sm break-all text-n-slate-12">{{ claim.value }}</span>
+        <router-link
+          v-if="holders[claim.field]"
+          :to="{
+            name: 'contacts_edit',
+            params: { contactId: holders[claim.field].id },
+          }"
+          class="text-xs text-n-blue-11 hover:underline"
+        >
+          {{
+            t('CONTACT_PANEL.UNVERIFIED_DETAILS.HELD_BY', {
+              name: holders[claim.field].name,
+            })
+          }}
+        </router-link>
+        <div class="flex gap-2">
+          <Button
+            v-if="!holders[claim.field]"
+            :label="t('CONTACT_PANEL.UNVERIFIED_DETAILS.CONFIRM')"
+            size="xs"
+            color="amber"
+            :is-loading="updatingField === claim.field"
+            :disabled="!!updatingField"
+            @click="confirmClaim(claim)"
+          />
+          <Button
+            :label="t('CONTACT_PANEL.UNVERIFIED_DETAILS.DISMISS')"
+            size="xs"
+            variant="faded"
+            color="slate"
+            :disabled="!!updatingField"
+            @click="dismissClaim(claim)"
+          />
+        </div>
       </div>
     </div>
   </div>

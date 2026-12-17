@@ -39,6 +39,10 @@
   },
   "CONTACT_PANEL": {
     "OPEN_IN_AGENTS": "Open in fazer.ai agents",
+    "OTHER_PRODUCT": {
+      "TITLE": "Also a customer in: {name}",
+      "LOGIN_EMAIL": "Login email: {name}"
+    },
     "UNVERIFIED_DETAILS": {
       "TITLE": "Typed by the visitor, not verified",
       "DESCRIPTION": "The visitor typed this on the website chat or through the API. Nothing proves it is theirs, so it was not saved on the contact.",

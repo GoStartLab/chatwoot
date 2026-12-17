@@ -73,12 +73,12 @@ const avatarSrc = computed(() => {
 
 // A claim settled from the unverified details: write only what changed into the local copy and into
 // the form's own state, which may hold edits not yet emitted (the form emits only once valid).
-const applySettledClaim = ({ changes, claimKey }) => {
+const applySettledClaim = ({ changes, claimKeys }) => {
   Object.assign(contactData.value, changes);
   Object.assign(contactsFormRef.value.state, changes);
   contactData.value.additionalAttributes = {
     ...contactData.value.additionalAttributes,
-    [claimKey]: null,
+    ...Object.fromEntries(claimKeys.map(key => [key, null])),
   };
 };
 

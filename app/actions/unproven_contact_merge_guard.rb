@@ -34,24 +34,43 @@
 # The identifier keeps finding and merging its contact as upstream does, signed or, where the inbox
 # leaves HMAC optional, unsigned (upstream's contract for setUser without identity validation).
 #
+# One account can serve several products, and the same person signs in to each one with a different
+# identifier and the same email. Only the first contact can hold that email. When a setUser with a
+# valid identifier_hash sends an email that is held back, the contact also keeps it as
+# `claimed_login_email`. Replies by email go to that address, because the product sent it with the
+# signed identifier. An email typed on the chat, or sent without the hash, never gets this mark.
+#
 # Module prepends rather than edits to upstream files, so an upstream sync never conflicts here
 # (config/initializers/unproven_contact_merge_guard.rb).
 module UnprovenContactMergeGuard
   CLAIM_PREFIX = 'claimed_'.freeze
+  EMAIL_CLAIM = "#{CLAIM_PREFIX}email".freeze
+  LOGIN_EMAIL_CLAIM = "#{CLAIM_PREFIX}login_email".freeze
   # Contact's own phone_number format: anything else is not a phone number to claim.
   PHONE_NUMBER_FORMAT = /\A\+[1-9]\d{1,14}\z/
   WHATSAPP_IDENTIFIER_FORMAT = /@(lid|s\.whatsapp\.net|c\.us|g\.us)\z/
 
   class Context < ActiveSupport::CurrentAttributes
-    attribute :unproven
+    attribute :unproven, :signed_login
   end
 
-  def self.unproven(&)
-    Context.set(unproven: true, &)
+  def self.unproven(signed_login: false, &)
+    Context.set(unproven: true, signed_login: signed_login, &)
   end
 
   def self.unproven?
     Context.unproven == true
+  end
+
+  def self.signed_login?
+    Context.signed_login == true
+  end
+
+  # The address for replies by email: the contact's own email, or the one its signed login sent.
+  def self.reply_email(contact)
+    return if contact.blank?
+
+    contact.email.presence || contact.additional_attributes&.dig(LOGIN_EMAIL_CLAIM).presence
   end
 
   def self.claimable_phone_number?(value)
@@ -81,7 +100,11 @@ module UnprovenContactMergeGuard
     private
 
     def merge_if_existing_email_contact
-      return super unless UnprovenContactMergeGuard.unproven? && someone_else?(existing_email_contact)
+      return super unless UnprovenContactMergeGuard.unproven?
+
+      held_back = someone_else?(existing_email_contact)
+      @login_email_held_back = held_back if UnprovenContactMergeGuard.signed_login? && params[:email].present?
+      return super unless held_back
 
       hold_back_claim(:email)
     end
@@ -108,9 +131,20 @@ module UnprovenContactMergeGuard
     end
 
     def additional_attributes
-      return super if @held_back_claims.blank?
+      return super if @held_back_claims.blank? && @login_email_held_back.nil?
 
-      (super || {}).merge(@held_back_claims)
+      with_login_email((super || {}).merge(@held_back_claims || {}))
+    end
+
+    # A signed login that saves its email on the contact ends the claim an earlier login left.
+    def with_login_email(attributes)
+      return attributes if @login_email_held_back.nil?
+      return attributes.merge(LOGIN_EMAIL_CLAIM => params[:email]) if @login_email_held_back
+
+      login_email = attributes[LOGIN_EMAIL_CLAIM]
+      return attributes if login_email.blank?
+
+      attributes.reject { |key, value| key == LOGIN_EMAIL_CLAIM || (key == EMAIL_CLAIM && value == login_email) }
     end
   end
 
@@ -168,7 +202,8 @@ module UnprovenContactMergeGuard
     def set_user
       return if whatsapp_identifier_refused?
 
-      UnprovenContactMergeGuard.unproven { super }
+      signed_login = params[:identifier].present? && identity_proof.verified?
+      UnprovenContactMergeGuard.unproven(signed_login: signed_login) { super }
     end
   end
 
@@ -215,7 +250,7 @@ module UnprovenContactMergeGuard
     private
 
     def contact_has_email?
-      super || contact.additional_attributes&.dig("#{CLAIM_PREFIX}email").present?
+      super || contact.additional_attributes&.dig(EMAIL_CLAIM).present? || UnprovenContactMergeGuard.reply_email(contact).present?
     end
   end
 end

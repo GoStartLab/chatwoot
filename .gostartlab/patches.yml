@@ -64,3 +64,15 @@ patches:
       the attributes of the other pages, the agents and the bot. It now merges
       them, as the contact endpoint does. `destroy_custom_attributes` still
       removes a key.
+  - id: login-email-other-product
+    subject: 'feat: reply by email to the signed login and name the other products of a contact'
+    notes: >
+      No upstream pull request yet. One account serves several products, and
+      an email belongs to one contact only. The contact of the second product
+      kept the email as a claim, so it got no reply by email, and the panel
+      suggested a merge that the next setUser undoes. A setUser with a valid
+      identifier_hash now also keeps the email as `claimed_login_email`.
+      Replies by email use it, and the panel names the inboxes of the other
+      contact, without a merge, when that contact has an identifier. An email
+      typed by a visitor is never used. Strings live in the fazer-ai i18n
+      files.
