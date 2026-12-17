@@ -97,6 +97,18 @@ describe Messages::SendEmailNotificationService do
         it 'does not enqueue job' do
           expect { service.perform }.not_to have_enqueued_job(ConversationReplyEmailJob)
         end
+
+        it 'does not enqueue job for an email the visitor typed' do
+          conversation.contact.update!(additional_attributes: { claimed_email: 'typed@example.com' })
+
+          expect { service.perform }.not_to have_enqueued_job(ConversationReplyEmailJob)
+        end
+
+        it 'enqueues the job for the email of a signed login' do
+          conversation.contact.update!(additional_attributes: { claimed_login_email: 'login@example.com' })
+
+          expect { service.perform }.to have_enqueued_job(ConversationReplyEmailJob).with(conversation.id, message.id)
+        end
       end
 
       context 'when account email rate limit is exceeded' do

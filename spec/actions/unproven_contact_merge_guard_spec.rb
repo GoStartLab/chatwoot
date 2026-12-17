@@ -88,13 +88,14 @@ RSpec.describe 'Unproven contact merge on public channels', type: :request do
     it 'ignores claims and CRM ids sent by the visitor and keeps the rest' do
       patch '/api/v1/widget/contact', params: {
         website_token: web_widget.website_token,
-        additional_attributes: { city: 'Recife', claimed_email: 'customer@example.com', external: { leadsquared_id: 'customer-lead' } }
+        additional_attributes: { city: 'Recife', claimed_email: 'customer@example.com', claimed_login_email: 'customer@example.com',
+                                 external: { leadsquared_id: 'customer-lead' } }
       }, headers: headers, as: :json
 
       expect(response).to have_http_status(:success)
       attributes = visitor.reload.additional_attributes
       expect(attributes['city']).to eq('Recife')
-      expect(attributes).not_to have_key('claimed_email')
+      expect(attributes.keys).not_to include('claimed_email', 'claimed_login_email')
       expect(attributes['external']).to eq('leadsquared_id' => 'visitor-lead')
     end
 
@@ -120,6 +121,11 @@ RSpec.describe 'Unproven contact merge on public channels', type: :request do
       end
 
       it_behaves_like 'a session that keeps its own contact'
+
+      it 'does not mark the email as the one of a signed login' do
+        expect(visitor.reload.additional_attributes['claimed_email']).to eq(customer.email)
+        expect(visitor.additional_attributes).not_to have_key('claimed_login_email')
+      end
     end
 
     context 'with a valid identifier hash' do
@@ -140,7 +146,26 @@ RSpec.describe 'Unproven contact merge on public channels', type: :request do
         it 'still identifies the visitor by the signed identifier' do
           expect(response).to have_http_status(:success)
           expect(visitor.reload.identifier).to eq(identifier)
-          expect(visitor.additional_attributes['claimed_email']).to eq(customer.email)
+          expect(visitor.additional_attributes).to include('claimed_email' => customer.email, 'claimed_login_email' => customer.email)
+          expect(UnprovenContactMergeGuard.reply_email(visitor)).to eq(customer.email)
+        end
+
+        it 'keeps the login email when the visitor types another held email' do
+          other = create(:contact, account: account, email: 'other@example.com')
+          patch '/api/v1/widget/contact', params: { website_token: web_widget.website_token, email: other.email },
+                                          headers: headers, as: :json
+
+          expect(visitor.reload.additional_attributes).to include('claimed_email' => other.email, 'claimed_login_email' => customer.email)
+        end
+
+        it 'clears the claim when a later login can save its email' do
+          patch '/api/v1/widget/contact/set_user',
+                params: { website_token: web_widget.website_token, identifier: identifier, identifier_hash: identifier_hash,
+                          email: 'free@example.com' },
+                headers: headers, as: :json
+
+          expect(visitor.reload.email).to eq('free@example.com')
+          expect(visitor.additional_attributes.keys).not_to include('claimed_email', 'claimed_login_email')
         end
       end
 
