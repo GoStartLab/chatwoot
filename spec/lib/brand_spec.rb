@@ -115,6 +115,38 @@ RSpec.describe Brand do
     end
   end
 
+  describe '#logo_url with an inbox' do
+    let(:inbox) { create(:inbox, account: account) }
+
+    before { install('LOGO_EMAIL' => 'https://cdn.example.com/logo.png') }
+
+    def attach_avatar(content_type)
+      # identify: false keeps the given type: Active Storage would read PNG from the file.
+      inbox.avatar.attach(io: Rails.root.join('spec/assets/avatar.png').open, filename: 'avatar', content_type: content_type, identify: false)
+    end
+
+    it 'puts the inbox avatar at the top and the brand logo in the footer' do
+      attach_avatar('image/png')
+      brand = described_class.for(account: account, inbox: inbox)
+
+      expect(brand.logo_url).to start_with 'http://localhost:3000/rails/active_storage/blobs/redirect/'
+      expect(brand.footer_logo_url).to eq 'https://cdn.example.com/logo.png'
+    end
+
+    it 'keeps the brand logo at the top and none in the footer when the inbox has no avatar' do
+      brand = described_class.for(account: account, inbox: inbox)
+
+      expect(brand.logo_url).to eq 'https://cdn.example.com/logo.png'
+      expect(brand.footer_logo_url).to be_nil
+    end
+
+    it 'ignores an avatar that email clients do not render' do
+      attach_avatar('image/webp')
+
+      expect(described_class.for(account: account, inbox: inbox).logo_url).to eq 'https://cdn.example.com/logo.png'
+    end
+  end
+
   describe '#web_config' do
     before do
       install(

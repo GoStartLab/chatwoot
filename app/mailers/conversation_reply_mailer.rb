@@ -126,7 +126,7 @@ class ConversationReplyMailer < ApplicationMailer # rubocop:disable Metrics/Clas
 
   def mail_subject
     subject = @message&.forwarded? ? forwarded_subject : @conversation.additional_attributes['mail_subject']
-    return "[##{@conversation.display_id}] #{I18n.t('conversations.reply.email_subject')}" if subject.nil?
+    return "[##{@conversation.display_id}] #{business_name}: #{I18n.t('conversations.reply.email_subject')}" if subject.nil?
     return "Fwd: #{subject}" if @message&.forwarded?
 
     @conversation.messages.chat.count > 1 ? "Re: #{subject}" : subject
