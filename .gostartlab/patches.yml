@@ -76,3 +76,15 @@ patches:
       contact, without a merge, when that contact has an identifier. An email
       typed by a visitor is never used. Strings live in the fazer-ai i18n
       files.
+  - id: email-inbox-brand
+    subject: 'feat: show the inbox logo and product name in reply emails'
+    notes: >
+      No upstream pull request yet. One account serves several products, one
+      inbox each, and every reply email showed the logo of the installation
+      and the subject "[#id] New messages on this conversation". The email of
+      an inbox with a PNG, JPEG or GIF avatar now shows that avatar at the
+      top and the brand logo, smaller, in the footer. The default subject
+      names the business name of the inbox. The inbox avatar does not need
+      branded_email_templates. Only the mailer/base layout shows the logos:
+      the widget reply (reply_with_summary) uses it, and email_reply of an
+      Email inbox without a custom layout does not.
