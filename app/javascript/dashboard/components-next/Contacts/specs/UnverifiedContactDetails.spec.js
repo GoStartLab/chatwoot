@@ -61,16 +61,21 @@ describe('UnverifiedContactDetails', () => {
     });
     await flushPromises();
 
-    expect(ContactAPI.filter).toHaveBeenCalledWith(1, 'name', {
-      payload: [
-        {
-          attribute_key: 'phone_number',
-          filter_operator: 'equal_to',
-          values: ['+5511977776666'],
-          query_operator: null,
-        },
-      ],
-    });
+    expect(ContactAPI.filter).toHaveBeenCalledWith(
+      1,
+      'name',
+      {
+        payload: [
+          {
+            attribute_key: 'phone_number',
+            filter_operator: 'equal_to',
+            values: ['+5511977776666'],
+            query_operator: null,
+          },
+        ],
+      },
+      { includeContactInboxes: true }
+    );
   });
 
   it('confirms a value nobody else holds onto the contact and clears the claim', async () => {
@@ -102,7 +107,7 @@ describe('UnverifiedContactDetails', () => {
       [
         {
           changes: { phoneNumber: '+5511977776666' },
-          claimKey: 'claimedPhoneNumber',
+          claimKeys: ['claimedPhoneNumber'],
         },
       ],
     ]);
@@ -191,7 +196,107 @@ describe('UnverifiedContactDetails', () => {
       additional_attributes: { claimed_email: null },
     });
     expect(wrapper.emitted('settled')).toEqual([
-      [{ changes: {}, claimKey: 'claimedEmail' }],
+      [{ changes: {}, claimKeys: ['claimedEmail'] }],
     ]);
+  });
+
+  describe('with the email of a signed login', () => {
+    const contact = {
+      id: 7,
+      additional_attributes: {
+        claimed_email: 'maria@example.com',
+        claimed_login_email: 'maria@example.com',
+      },
+    };
+    const inboxes = [
+      { inbox: { id: 1, name: 'Rede Pesca' } },
+      { inbox: { id: 2, name: 'Rede Pesca' } },
+      { inbox: { id: 3, name: 'Inspekio' } },
+    ];
+
+    it('names each inbox of the other contact once and offers no merge', async () => {
+      const wrapper = mountWith(contact, [
+        { id: 9, name: 'Maria', identifier: 'b', contact_inboxes: inboxes },
+      ]);
+      expect(wrapper.html()).toBe('<!--v-if-->');
+      await flushPromises();
+
+      const link = wrapper.find('a');
+      expect(link.attributes('data-contact')).toBe('9');
+      expect(link.text()).toBe(
+        'CONTACT_PANEL.OTHER_PRODUCT.TITLE:Rede Pesca, Inspekio'
+      );
+      expect(wrapper.text()).toContain(
+        'CONTACT_PANEL.OTHER_PRODUCT.LOGIN_EMAIL:maria@example.com'
+      );
+      expect(wrapper.text()).not.toContain('UNVERIFIED_DETAILS');
+      expect(ContactAPI.filter).toHaveBeenCalledTimes(1);
+    });
+
+    it('still points to the merge when the other contact has no identifier, and dismisses both emails', async () => {
+      const wrapper = mountWith(contact, [
+        { id: 9, name: 'Maria', identifier: null, contact_inboxes: inboxes },
+      ]);
+      await flushPromises();
+
+      expect(wrapper.text()).toContain(
+        'CONTACT_PANEL.UNVERIFIED_DETAILS.HELD_BY:Maria'
+      );
+      expect(wrapper.text()).not.toContain('OTHER_PRODUCT');
+
+      await buttonLabeled(
+        wrapper,
+        'CONTACT_PANEL.UNVERIFIED_DETAILS.DISMISS'
+      ).trigger('click');
+      await flushPromises();
+
+      expect(dispatch).toHaveBeenCalledWith('contacts/update', {
+        id: 7,
+        additional_attributes: {
+          claimed_email: null,
+          claimed_login_email: null,
+        },
+      });
+      expect(wrapper.emitted('settled')).toEqual([
+        [{ changes: {}, claimKeys: ['claimedEmail', 'claimedLoginEmail'] }],
+      ]);
+    });
+
+    it('keeps the notice of another email the visitor typed', async () => {
+      const wrapper = mountWith(
+        {
+          id: 7,
+          additionalAttributes: {
+            claimedEmail: 'typed@example.com',
+            claimedLoginEmail: 'maria@example.com',
+          },
+        },
+        [{ id: 9, name: 'Maria', identifier: 'b', contact_inboxes: inboxes }]
+      );
+      await flushPromises();
+
+      expect(wrapper.text()).toContain('OTHER_PRODUCT.TITLE');
+      expect(wrapper.text()).toContain('typed@example.com');
+    });
+
+    it('shows the login email that gets the replies next to another typed email', async () => {
+      const wrapper = mountWith(
+        {
+          id: 7,
+          additional_attributes: {
+            claimed_email: 'typed@example.com',
+            claimed_login_email: 'maria@example.com',
+          },
+        },
+        [{ id: 9, name: 'Maria', identifier: null }]
+      );
+      await flushPromises();
+
+      expect(wrapper.text()).toContain(
+        'CONTACT_PANEL.OTHER_PRODUCT.LOGIN_EMAIL:maria@example.com'
+      );
+      expect(wrapper.text()).not.toContain('OTHER_PRODUCT.TITLE');
+      expect(wrapper.text()).toContain('typed@example.com');
+    });
   });
 });

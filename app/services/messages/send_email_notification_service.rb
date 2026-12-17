@@ -20,7 +20,7 @@ class Messages::SendEmailNotificationService
 
   def should_send_email_notification?
     return false unless message.email_notifiable_message?
-    return false if message.conversation.contact.email.blank?
+    return false if UnprovenContactMergeGuard.reply_email(message.conversation.contact).blank?
     return false unless message.account.within_email_rate_limit?
 
     email_reply_enabled?
