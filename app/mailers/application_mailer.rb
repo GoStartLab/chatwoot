@@ -84,6 +84,7 @@ class ApplicationMailer < ActionMailer::Base
       brand_color: BrandColor.surface(brand.color),
       brand_color_text: BrandColor.on_light(brand.color),
       brand_logo_url: brand.logo_url,
+      brand_footer_logo_url: brand.footer_logo_url,
       action_url: @action_url
     }
 

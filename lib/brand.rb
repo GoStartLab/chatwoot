@@ -26,10 +26,11 @@ class Brand
   # Email clients render none of the vector formats, so a logo that is not one of these puts a
   # broken image at the top of every email, which reads worse than the no-logo layout.
   EMAIL_SAFE_LOGO_FORMATS = %w[.png .jpg .jpeg .gif].freeze
+  EMAIL_SAFE_LOGO_TYPES = %w[image/png image/jpeg image/gif].freeze
 
-  # inbox is accepted and unused: EmailTemplates::DbResolverService already resolves the email
-  # layout inbox-first, and the brand inside that layout will want the same chain the day an
-  # inbox needs its own. Taking it now keeps that from being a signature change later.
+  # One account can serve several products, one inbox each. The avatar of the inbox is the logo
+  # of its product, so the email of that inbox shows it at the top, and the brand of the account
+  # or the installation moves to the footer, smaller.
   def self.for(account: nil, inbox: nil)
     new(account: account, inbox: inbox)
   end
@@ -65,7 +66,12 @@ class Brand
   # Absolute, because an email is read outside the installation and a relative src resolves
   # against nothing.
   def logo_url
-    account_logo_url || absolute_url(installation_logo)
+    inbox_logo_url || brand_logo_url
+  end
+
+  # The brand logo for the footer, only when the inbox logo took the top of the email.
+  def footer_logo_url
+    inbox_logo_url && brand_logo_url.presence
   end
 
   # Keyed like the installation config, same as #config, so the page reads one shape whether
@@ -117,6 +123,19 @@ class Brand
 
   def overridable?
     account.present? && account.feature_enabled?(:branded_email_templates)
+  end
+
+  def brand_logo_url
+    account_logo_url || absolute_url(installation_logo)
+  end
+
+  # Not behind branded_email_templates: an inbox avatar is already set for the widget, and the
+  # product it names is the one the contact writes to.
+  def inbox_logo_url
+    return nil unless inbox&.avatar&.attached?
+    return nil unless EMAIL_SAFE_LOGO_TYPES.include?(inbox.avatar.content_type)
+
+    Rails.application.routes.url_helpers.rails_blob_url(inbox.avatar)
   end
 
   def account_logo_url
